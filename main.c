@@ -1,244 +1,76 @@
-#include <stdio.h>
-#include "matrixfunc.h"
+/*
+ * Практическая работа №10 — «Символьные строки и строковые функции».
+ *
+ * Получение варианта:
+ * Номер зачётной книжки: 111260309, последняя цифра d = 9.
+ * Первая строка файла pushkin.txt: «Александр Сергеевич Пушкин» — 3 слова.
+ * Индекс строки таблицы: i = (d + число слов) mod 10 = (9 + 3) mod 10 = 2.
+ * По строке 2 таблицы: Блок 2 — задача 8, Блок 3 — задача 10,
+ * Блок 4 — задача 6. Блок 1 является обязательным для всех вариантов.
+ *
+ * ENCODING: UTF-8
+ * Бинарный код буквы в задаче 4/6 — последовательность 8-битных кодов
+ * всех байтов её UTF-8-представления.
+ */
+#include "stringfunc.h"
+#include <stdlib.h>
 
-#define MAX_SIZE 100
-
-int readInt(int *value)
+static int text_equal(const char *a, const char *b)
 {
-    int result;
+    size_t i = 0;
+    while (a[i] != '\0' && b[i] != '\0') {
+        if (a[i] != b[i]) return 0;
+        ++i;
+    }
+    return a[i] == b[i];
+}
+
+static int read_all(unsigned char **out, size_t *out_len)
+{
+    size_t used = 0, cap = 4096;
+    unsigned char *buf = (unsigned char *)malloc(cap);
     int ch;
-
-    result = scanf("%d", value);
-
-    if (result == EOF)
-    {
-        return -1;
-    }
-
-    if (result != 1)
-    {
-        while ((ch = getchar()) != '\n' && ch != EOF)
-        {
+    if (!buf) return 0;
+    while ((ch = getchar()) != EOF) {
+        if (used == cap) {
+            size_t new_cap = cap * 2;
+            unsigned char *tmp = (unsigned char *)realloc(buf, new_cap);
+            if (!tmp) { free(buf); return 0; }
+            buf = tmp;
+            cap = new_cap;
         }
-
-        return 0;
+        buf[used++] = (unsigned char)ch;
     }
-
-    while ((ch = getchar()) != '\n' && ch != EOF)
-    {
-    }
-
+    *out = buf;
+    *out_len = used;
     return 1;
 }
 
-void printMatrix(const int *matptr, int rows, int cols)
+int main(int argc, char **argv)
 {
-    int i;
-    int j;
-
-    printf("\nМатрица и адреса ее элементов:\n");
-
-    for (i = 0; i < rows; i++)
-    {
-        for (j = 0; j < cols; j++)
-        {
-            printf("%6d (%p)  ",
-                   *(matptr + i * MAX_SIZE + j),
-                   (void *)(matptr + i * MAX_SIZE + j));
-        }
-
-        printf("\n");
-    }
-}
-
-int main(void)
-{
-    int matrix[MAX_SIZE][MAX_SIZE];
-    int rows = 0;
-    int cols = 0;
-    int hasSize = 0;
-    int isFilled = 0;
-    int i;
-    int j;
-    int value;
-    int k;
+    unsigned char *text = NULL;
+    size_t length = 0;
     int result;
-    int lastValue;
-    char choice;
-    int ch;
 
-    while (1)
-    {
-        printf("\n");
-        printf("a  Задать размер матрицы\n");
-        printf("b  Заполнить матрицу\n");
-        printf("c  Представление матрицы (значения и адреса)\n");
-        printf("d  Сумма элементов каждой строки\n");
-        printf("e  Количество элементов больше заданного k\n");
-        printf("f  Последний отрицательный элемент матрицы\n");
-        printf("g  Выход\n");
-        printf("Выберите пункт: ");
-
-        result = scanf(" %c", &choice);
-
-        if (result == EOF)
-        {
-            printf("\nКонец ввода. Завершение программы.\n");
-            break;
-        }
-
-        while ((ch = getchar()) != '\n' && ch != EOF)
-        {
-        }
-
-        if (choice == 'g')
-        {
-            printf("Программа завершена.\n");
-            break;
-        }
-        else if (choice == 'a')
-        {
-            printf("Введите количество строк (от 1 до %d): ", MAX_SIZE);
-            result = readInt(&rows);
-
-            if (result == -1)
-            {
-                printf("\nКонец ввода. Завершение программы.\n");
-                break;
-            }
-
-            if (result == 0 || rows < 1 || rows > MAX_SIZE)
-            {
-                printf("Некорректное количество строк.\n");
-                continue;
-            }
-
-            printf("Введите количество столбцов (от 1 до %d): ", MAX_SIZE);
-            result = readInt(&cols);
-
-            if (result == -1)
-            {
-                printf("\nКонец ввода. Завершение программы.\n");
-                break;
-            }
-
-            if (result == 0 || cols < 1 || cols > MAX_SIZE)
-            {
-                printf("Некорректное количество столбцов.\n");
-                continue;
-            }
-
-            hasSize = 1;
-            isFilled = 0;
-            printf("Размер матрицы установлен: %d x %d.\n", rows, cols);
-        }
-        else if (choice == 'b')
-        {
-            if (!hasSize)
-            {
-                printf("Сначала задайте размер матрицы.\n");
-                continue;
-            }
-
-            printf("Введите элементы матрицы:\n");
-
-            for (i = 0; i < rows; i++)
-            {
-                for (j = 0; j < cols; j++)
-                {
-                    while (1)
-                    {
-                        printf("Элемент [%d][%d]: ", i + 1, j + 1);
-                        result = readInt(&value);
-
-                        if (result == -1)
-                        {
-                            printf("\nКонец ввода. Завершение программы.\n");
-                            return 0;
-                        }
-
-                        if (result == 1)
-                        {
-                            matrix[i][j] = value;
-                            break;
-                        }
-
-                        printf("Ошибка: введите целое число.\n");
-                    }
-                }
-            }
-
-            isFilled = 1;
-            printf("Матрица заполнена.\n");
-        }
-        else if (choice == 'c')
-        {
-            if (!isFilled)
-            {
-                printf("Сначала задайте размер и заполните матрицу.\n");
-                continue;
-            }
-
-            printMatrix(&matrix[0][0], rows, cols);
-        }
-        else if (choice == 'd')
-        {
-            if (!isFilled)
-            {
-                printf("Сначала задайте размер и заполните матрицу.\n");
-                continue;
-            }
-
-            sumRows(&matrix[0][0], rows, cols);
-        }
-        else if (choice == 'e')
-        {
-            if (!isFilled)
-            {
-                printf("Сначала задайте размер и заполните матрицу.\n");
-                continue;
-            }
-
-            printf("Введите значение k: ");
-            result = readInt(&k);
-
-            if (result == -1)
-            {
-                printf("\nКонец ввода. Завершение программы.\n");
-                break;
-            }
-
-            if (result == 0)
-            {
-                printf("Некорректный ввод k.\n");
-                continue;
-            }
-
-            printf("Количество элементов больше %d: %d\n",
-                   k, countGreater(&matrix[0][0], rows, cols, k));
-        }
-        else if (choice == 'f')
-        {
-            if (!isFilled)
-            {
-                printf("Сначала задайте размер и заполните матрицу.\n");
-                continue;
-            }
-
-            if (lastNegative(&matrix[0][0], rows, cols, &lastValue))
-            {
-                printf("Последний отрицательный элемент: %d\n", lastValue);
-            }
-            else
-            {
-                printf("В матрице нет отрицательных элементов.\n");
-            }
-        }
-        else
-        {
-            printf("Неизвестный пункт меню. Выберите a, b, c, d, e, f или g.\n");
-        }
+    if (argc != 2) {
+        fprintf(stderr, "Используйте: ./main <маршрут> < input > output\n");
+        return 2;
+    }
+    if (!read_all(&text, &length)) {
+        fprintf(stderr, "Ошибка чтения или выделения памяти.\n");
+        return 1;
     }
 
-    return 0;
+    if (text_equal(argv[1], "1")) result = task1(text, length);
+    else if (text_equal(argv[1], "2/8")) result = task2_8(text, length);
+    else if (text_equal(argv[1], "3/10")) result = task3_10(text, length);
+    else if (text_equal(argv[1], "4/6")) result = task4_6(text, length);
+    else {
+        fprintf(stderr, "Маршрут не входит в данный вариант: 1, 2/8, 3/10, 4/6.\n");
+        free(text);
+        return 4;
+    }
+
+    free(text);
+    return result;
 }
